@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨境定制业务 · AI 全链路数据统计与流失把控框架</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --tint-success: #ecfdf5;
+      --tint-success-b: #a7f3d0;
+      --tint-primary: #eff6ff;
+      --tint-primary-b: #bfdbfe;
+      --tint-warning: #fffbeb;
+      --tint-warning-b: #fde68a;
+      --tint-error: #fef2f2;
+      --tint-error-b: #fecaca;
+    }
+    html.dark {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --tint-success: rgba(16, 185, 129, 0.08);
+      --tint-success-b: rgba(16, 185, 129, 0.3);
+      --tint-primary: rgba(59, 130, 246, 0.08);
+      --tint-primary-b: rgba(59, 130, 246, 0.3);
+      --tint-warning: rgba(245, 158, 11, 0.08);
+      --tint-warning-b: rgba(245, 158, 11, 0.3);
+      --tint-error: rgba(248, 113, 113, 0.08);
+      --tint-error-b: rgba(248, 113, 113, 0.3);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .title { font-size: 20px; font-weight: 700; margin: 6px 0 4px; letter-spacing: -0.01em; }
+    .subtitle { font-size: 13px; color: var(--muted); margin: 0; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+    .badge-success { background: var(--tint-success); color: var(--success); border-color: var(--tint-success-b); }
+    .badge-primary { background: var(--tint-primary); color: var(--primary); border-color: var(--tint-primary-b); }
+    .badge-warning { background: var(--tint-warning); color: var(--warning); border-color: var(--tint-warning-b); }
+    .badge-error { background: var(--tint-error); color: var(--error); border-color: var(--tint-error-b); }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .id-ribbon {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .id-chain { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .id-pill { padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--success); font-weight: 700; white-space: nowrap; }
+    .hidden { display: none !important; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 1024px) {
+      .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .grid-5, .grid-4 { grid-template-columns: 1fr; }
+      .container { padding: 14px 12px 36px; }
+      .card { padding: 14px; }
+    }
+    .funnel-btn, .step-btn {
+      text-align: left;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .funnel-btn:hover, .step-btn:hover { border-color: var(--primary); }
+    .step-btn.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .text-xs { font-size: 12px; }
+    .text-muted { color: var(--muted); }
+    .font-bold { font-weight: 700; }
+    .box-success { background: var(--tint-success); border: 1px solid var(--tint-success-b); border-radius: 12px; padding: 14px; }
+    .box-primary { background: var(--tint-primary); border: 1px solid var(--tint-primary-b); border-radius: 12px; padding: 14px; }
+    .box-warning { background: var(--tint-warning); border: 1px solid var(--tint-warning-b); border-radius: 10px; padding: 10px 12px; }
+    .box-error { background: var(--tint-error); border: 1px solid var(--tint-error-b); border-radius: 12px; padding: 14px; }
+    .inner-card { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 11px 12px; }
+    .inner-card-warn { background: var(--card); border: 1px solid var(--warning); border-radius: 9px; padding: 11px 12px; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 920px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg); color: var(--muted); font-weight: 700; }
+    tr:hover td { background: var(--bg); }
+    ul.list { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+    .link-btn { background: none; border: none; padding: 0; text-align: left; cursor: pointer; color: var(--fg); font: inherit; }
+    .link-btn:hover .link-title { color: var(--primary); }
+    .section-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .divider-dashed { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .footer-note { text-align: center; font-size: 12px; color: var(--muted); padding-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="card">
+      <div class="header-top">
+        <div style="flex:1; min-width:260px;">
+          <div class="row">
+            <span class="badge badge-success">数据运营分析视角 · V3</span>
+            <span class="text-xs text-muted">优先级：① 数据统计与流失把控 ➔ ② AI 提效动作 ➔ ③ 现状卡点</span>
+          </div>
+          <h1 class="title">跨境定制业务 · AI 全链路数据统计与流失把控框架</h1>
+          <p class="subtitle">
+            面向<strong>数据运营 / 统计负责人</strong>：明确每个环节用什么 <strong>ID 抓手</strong>串联、<strong>统计什么值</strong>、<strong>环节间会流失什么值</strong>，再结合 AI 提效动作与现状卡点定位根因。
+          </p>
+        </div>
+        <div class="row" style="flex-shrink:0;">
+          <button id="tab-dataops" class="btn active" onclick="switchTab('dataops')">1. 数据统计与流失总表</button>
+          <button id="tab-pipeline" class="btn" onclick="switchTab('pipeline')">2. 逐环节拆解（顺序视图）</button>
+          <button id="tab-foundation" class="btn" onclick="switchTab('foundation')">3. 落地路线与门禁</button>
+          <button id="theme-btn" class="btn" onclick="toggleTheme()" title="切换浅色/深色主题">🌙 深色</button>
+        </div>
+      </div>
+      <div class="id-ribbon">
+        <span class="font-bold">全链路串联抓手（5 级主键）：</span>
+        <div class="id-chain">
+          <span class="id-pill">Theme_ID</span><span class="text-muted">→</span>
+          <span class="id-pill">Style_ID</span><span class="text-muted">→</span>
+          <span class="id-pill">Product_ID/SKU</span><span class="text-muted">→</span>
+          <span class="id-pill">Creative_ID</span><span class="text-muted">→</span>
+          <span class="id-pill">Ad_ID</span>
+          <span style="color:var(--primary); font-family:inherit; font-weight:600; margin-left:4px;">↺ ROI 归因反哺</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEW 1: DATA OPS MASTER TABLE -->
+    <section id="view-dataops" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h2 class="section-title">全链路流失漏斗总览（数据运营重点盯防的 5 处断层）</h2>
+          <span class="text-xs text-muted">点击任意环节跳转查看完整拆解</span>
+        </div>
+        <div id="funnel-strip" class="grid-5"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">数据运营把控总表（串联抓手 · 统计值 · 环节间流失值）</h2>
+            <p class="text-xs text-muted" style="margin:4px 0 0;">可直接作为数据埋点需求清单（BRD）与周会异常监控表使用。</p>
+          </div>
+          <div class="row">
+            <button class="btn active do-filter" data-filter="all" onclick="filterDataOps('all')">全部 (5环节)</button>
+            <button class="btn do-filter" data-filter="dev" onclick="filterDataOps('dev')">仅看需技术补埋点</button>
+            <button class="btn do-filter" data-filter="p0" onclick="filterDataOps('p0')">高流失高优环节</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:150px;">顺序与环节</th>
+                <th style="width:200px;">串联抓手（ID &amp; 埋点源）</th>
+                <th style="width:260px;">本环节统计什么值（含 SLA）</th>
+                <th style="width:270px;">环节间会流失什么值（Drop-off）</th>
+                <th style="width:200px;">异常触发与干预动作</th>
+              </tr>
+            </thead>
+            <tbody id="dataops-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SEQUENTIAL PIPELINE -->
+    <section id="view-pipeline" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="row-between">
+        <div class="row">
+          <span class="badge badge-success">① 数据统计与流失（首位）</span>
+          <span class="badge badge-primary">② AI 提效动作（次位）</span>
+          <span class="badge badge-error">③ 现状卡点（放最后）</span>
+        </div>
+        <div class="row">
+          <button id="mode-step" class="btn active" onclick="setPipelineMode('step')">单步演示模式</button>
+          <button id="mode-all" class="btn" onclick="setPipelineMode('all')">5 步全景平铺</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="stepper-cards" class="grid-5"></div>
+        <div class="row-between divider-dashed text-xs text-muted">
+          <div class="row">
+            <span class="badge badge-primary">↺ 数据回流</span>
+            <span>第 ⑤ 步回收的 ROI / CTR / CVR 按 5 级 ID 回写，反哺 <strong>① 主题打分</strong>、<strong>② 开款提示词</strong>、<strong>④ 素材脚本库</strong>。</span>
+          </div>
+          <div id="step-nav-controls" class="row">
+            <button class="btn" onclick="prevStage()">← 上一步</button>
+            <button class="btn" onclick="nextStage()">下一步 →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pipeline-content" style="display:flex; flex-direction:column; gap:16px;"></div>
+    </section>
+
+    <!-- VIEW 3: FOUNDATION & ROADMAP -->
+    <section id="view-foundation" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h2 class="section-title">一、4 个人工决策门禁（也是数据统计的关键时间戳埋点）</h2>
+          <span class="badge badge-warning">每个人工拍板点 = 一个必须落库的状态埋点</span>
+        </div>
+        <div class="grid-4 text-xs">
+          <div class="inner-card">
+            <div class="row-between" style="margin-bottom:6px;"><strong>门禁 ① · 主题入池确认</strong><span class="text-muted">老板 / 选品</span></div>
+            <div class="text-muted">确认进入开款池并拍板版权风险。<strong>埋点：</strong>生成 <span class="mono" style="color:var(--success);font-weight:700;">Theme_ID</span> + 入池时间。</div>
+          </div>
+          <div class="inner-card">
+            <div class="row-between" style="margin-bottom:6px;"><strong>门禁 ② · 款式风格终审</strong><span class="text-muted">插画部</span></div>
+            <div class="text-muted">审美把关定稿，流转建品。<strong>埋点：</strong>生成 <span class="mono" style="color:var(--success);font-weight:700;">Style_ID</span> + 定稿时间 + 驳回原因。</div>
+          </div>
+          <div class="inner-card">
+            <div class="row-between" style="margin-bottom:6px;"><strong>门禁 ③ · 定制上架复核</strong><span class="text-muted">运营（雪梅等）</span></div>
+            <div class="text-muted">抽检 OMS 定制插件、变量映射与前台测试。<strong>埋点：</strong>绑定 <span class="mono" style="color:var(--success);font-weight:700;">Product_ID</span> + 测试通过时间。</div>
+          </div>
+          <div class="inner-card">
+            <div class="row-between" style="margin-bottom:6px;"><strong>门禁 ④ · 投放预算策略</strong><span class="text-muted">投放部</span></div>
+            <div class="text-muted">结合 AI 判读决定放量或关停。<strong>埋点：</strong>规范 <span class="mono" style="color:var(--success);font-weight:700;">Ad_ID</span> 命名 + 首投/判定时间。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h2 class="section-title">二、务实分期落地路线</h2>
+          <span class="text-xs text-muted">原则：先统一 ID 与埋点口径 + 跑通定制自动上品 Demo，再全面 AI 化与反哺</span>
+        </div>
+        <div class="grid-3 text-xs">
+          <div class="inner-card" style="border:2px solid var(--success);">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="badge badge-success">一期 · 立即启动</span>
+              <span class="mono text-muted">定口径 + 跑 Demo</span>
+            </div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;">统一 5 级 ID + 跑通「定制自动上品」Demo</div>
+            <ul class="list text-muted">
+              <li><strong style="color:var(--fg);">数据运营牵头：</strong>定好 5 级 ID 规范与各环节埋点表，把现有投放日更程序解析挂上 ID。</li>
+              <li><strong style="color:var(--fg);">联合雪梅攻上品：</strong>梳理产品表 → 变量 → OMS 定制插件规则，跑通半自动上品 Demo。</li>
+              <li><strong style="color:var(--fg);">上线进度看板：</strong>自动统计各环节在制品积压与流失率，替代每周开款会人工核对。</li>
+            </ul>
+          </div>
+          <div class="inner-card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="badge badge-primary">二期 · 产能放大</span>
+              <span class="mono text-muted">各环节 AI 批量化</span>
+            </div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;">把“各自手搓 AI”升级为流水线批量生产</div>
+            <ul class="list text-muted">
+              <li><strong style="color:var(--fg);">调研雷达：</strong>自动采集初筛 + 版权预警，热点池从年均 3–4 个扩充至百级。</li>
+              <li><strong style="color:var(--fg);">开款 &amp; 素材：</strong>提示词批量出图、定制兼容性预检、按商品批量生成图/视频多版本。</li>
+              <li><strong style="color:var(--fg);">状态流转：</strong>上品测试通过后自动触发素材工单与投放建广告提醒，消除群通知断层。</li>
+            </ul>
+          </div>
+          <div class="inner-card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="badge badge-warning">三期 · 智能闭环</span>
+              <span class="mono text-muted">数据回流反哺</span>
+            </div>
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;">投放结果自动归因，反哺上游选品与创作</div>
+            <ul class="list text-muted">
+              <li><strong style="color:var(--fg);">全链路归因：</strong>算清每个热点、插画师、素材模板的真实 ROI 与爆品孵化周期。</li>
+              <li><strong style="color:var(--fg);">策略反哺：</strong>高转化元素与高 ROI 脚本自动沉淀回提示词库，优化下一轮热点打分。</li>
+              <li><strong style="color:var(--fg);">自动预警：</strong>超时积压、素材缺失、ROI 衰退自动推送到对应部门负责人。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">跨境定制业务 · AI 全链路数据运营与流失把控框架（V3 独立分享版）</footer>
+  </div>
+
+  <script>
+    const STAGES = [
+      {
+        id: 1, step: "01", name: "热点调研与入池", dept: "调研雷达 / 老板 & 选品", timeline: "T0（日/周滚动）", priority: "normal",
+        idKey: "Theme_ID",
+        linkDetail: "生成唯一 Theme_ID，绑定：来源平台、发现时间、入池确认时间、版权风险等级",
+        source: "调研雷达系统 / 选品入池表", devNeeded: true,
+        devNote: "需在调研系统开发时预留 Theme_ID 及入池时间戳", freq: "日 / 周",
+        metrics: [
+          "热点捕捉总量 → AI 推荐数 → 人工入池数",
+          "发现 → 确认入池耗时（SLA ≤ 48h）",
+          "【回流值】热点命中率（入池主题跑出达标 ROI 的占比）"
+        ],
+        leakageTitle: "调研 → 开款池流失",
+        leakages: [
+          "初筛淘汰流失：全网抓取热点数 → AI 推荐数（重复/低热度/不可定制被过滤）",
+          "版权/人工否决流失：AI 推荐数 → 实际入池数（高风险 IP 或人工未选中）",
+          "窗口过期流失：已入池但超期未启动开款导致过气的热点"
+        ],
+        action: "单周入池低于下限或某平台连续 2 月命中率为 0，预警调整采集权重。",
+        input: "全网社媒/影视/趋势信号（IG、TikTok、Pinterest、Reddit 等）",
+        handoff: "已确认「主题档案卡」（Theme_ID + 元素拆解 + 参考图 + 上线窗口）➔ 推入开款池",
+        humanGate: "人工门禁 ①：老板/选品确认入池主题与版权风险拍板",
+        aiActions: [
+          "多平台自动抓取与语义聚类去重，识别上升期热点并打热度分。",
+          "按「可定制性 / 版权风险 / 品类适配」自动初筛排序，提前标红 IP 雷区。",
+          "自动生成标准化「主题档案卡」（角色、场景、色调、情绪板），直接交接插画部。"
+        ],
+        bottlenecks: [
+          { title: "挖点太少、靠人肉刷", desc: "全年仅追到 3–4 个热点（GTA、TikTok、巴斯光年），源头供给严重不足。" },
+          { title: "版权/IP 风险后置", desc: "高风险 IP 未在入池前拦截，开完款甚至上架后才下架，浪费下游人力。" },
+          { title: "入池无排期约束", desc: "进池后没有明确“必须几天内上线”的时间线，容易拖到热点过气。" }
+        ]
+      },
+      {
+        id: 2, step: "02", name: "选池开款", dept: "插画部", timeline: "T+1（入池后 24–48h）", priority: "p0",
+        idKey: "Style_ID",
+        linkDetail: "生成 Style_ID 并强制绑定 Theme_ID，记录：负责插画师、入池认领时间、定稿时间、驳回原因",
+        source: "开款任务池 / 插画提交登记表", devNeeded: true,
+        devNote: "需埋点记录入池认领时间、定稿时间及终审驳回原因", freq: "日 / 周",
+        metrics: [
+          "日/周实际定稿新款数 vs 目标达成率（如日 30 款 / 周 100 款）",
+          "入池 → 定稿平均耗时（SLA ≤ 24–48h）、单款提示词迭代轮次",
+          "款式一次终审通过率、驳回原因分布"
+        ],
+        leakageTitle: "开款池 → 定稿款式流失",
+        leakages: [
+          "主题沉睡流失：已入池主题中，超 48h 未被认领或未开出款的搁置主题",
+          "废稿/不兼容流失：AI 出图数 → 终审定稿数（不适合人脸融合或文字排版被毙掉的款）",
+          "信息不全流失：已定稿但未填全「款式信息卡」导致运营无法建品的款"
+        ],
+        action: "入池超 24h 未认领或超 48h 未定稿标红催办；某主题驳回率 > 50% 排查适配度。",
+        input: "主题档案卡（Theme_ID）+ 日/周开款目标（日 30 款 / 周 100 款）",
+        handoff: "定稿款式图 + 结构化「款式信息卡」（Style_ID + 定制位 + 适配品类 + 关键词）➔ 推送建品",
+        humanGate: "人工门禁 ②：插画师对 AI 批量出图做风格把关与终审定稿",
+        aiActions: [
+          "由主题档案卡自动展开元素组合与定制位规划，批量出多套方案并初筛。",
+          "定制兼容性预检：AI 自动套入测试人脸与文字排版，提前淘汰不可定制的废稿。",
+          "沉淀历史高转化提示词库，定稿后自动提取结构化「款式信息卡」。"
+        ],
+        bottlenecks: [
+          { title: "逐张手搓提示词效率低", desc: "插画师靠人工反复试提示词、逐张看画，撑不起日开 30 款的批量节奏。" },
+          { title: "定制兼容性未前置验证", desc: "图好看但不适合用户上传人脸或加文字，流到下游才返工。" },
+          { title: "进度不透明易拖延", desc: "今天选进池子的主题明天是否开出来，缺少强时间线追踪。" }
+        ]
+      },
+      {
+        id: 3, step: "03", name: "定制建品与上新", dept: "运营部（雪梅等）+ OMS", timeline: "T+1 ~ T+2（定稿当天上新）", priority: "p0",
+        idKey: "Product_ID / SKU",
+        linkDetail: "生成 Product_ID/SKU 并绑定 Theme_ID + Style_ID + OMS 定制插件模板 ID + 前台测试通过时间",
+        source: "产品登记表 + OMS 后台导出数据", devNeeded: true,
+        devNote: "一期优先推动 OMS 后台增加 Theme_ID / Style_ID 关联字段与上线时间戳", freq: "日 / 周",
+        metrics: [
+          "每日/每周上新商品数（按品类、主题、站点、运营人员）",
+          "款式定稿 → 前台测试通过耗时（SLA ≤ 24h）",
+          "定制插件/变量配置返工率、待上架积压款数"
+        ],
+        leakageTitle: "定稿款式 → 在售商品流失",
+        leakages: [
+          "款式弃用流失：插画已定稿但运营未选中上架的款（款式上架转化率折损）",
+          "配置积压流失：已填产品表但卡在变量映射/OMS 定制插件配置中未上架的在制品",
+          "测试打回流失：上架后前台定制下单测试报错（插件/变量配置错）被迫下架返工的品"
+        ],
+        action: "待上架积压超 1 天产能立即预警；某品类插件报错率升高时推动技术固化 OMS 模板。",
+        input: "定稿款式图 + 款式信息卡（Style_ID）",
+        handoff: "在售商品（三码齐全）+ 前台测试通过 ➔ 自动触发素材工单与投放通知",
+        humanGate: "人工门禁 ③：运营复核 OMS 定制插件配置、变量映射并完成前台下单测试",
+        aiActions: [
+          "自动生成多语言标题/卖点/标签，套用对应品类的价格/变量/定制项模板。",
+          "【一期重点 Demo】沉淀雪梅的配置规则，用脚本/AI 生成标准化 OMS 定制插件配置草稿。",
+          "测试通过后自动写入三码 ID，并推送“已上新”通知给素材与投放（替代人工群通知）。"
+        ],
+        bottlenecks: [
+          { title: "定制业务配置高度非标", desc: "需产品表登记 → 雪梅挂变量 → 配技术开发的 OMS 定制插件，高度依赖个人经验。" },
+          { title: "人工测试与群通知断层", desc: "上完品需人工测试并在群里手动发上线通知，极易漏通知或延迟。" },
+          { title: "手工填表难承接批量", desc: "一旦上游提速到日开 30 款，纯手工上品会立刻爆仓积压。" }
+        ]
+      },
+      {
+        id: 4, step: "04", name: "素材批量生产", dept: "视频部 + 投放部自助", timeline: "T+2 ~ T+3（上新后 24–48h）", priority: "p0",
+        idKey: "Creative_ID",
+        linkDetail: "生成 Creative_ID 并绑定 Product_ID + Style_ID + Theme_ID + 脚本模板 ID + 素材就绪时间",
+        source: "素材资产库 / 视频部工单表", devNeeded: true,
+        devNote: "强制规范素材命名含 Product_ID + Creative_ID，并记录素材就绪时间戳", freq: "日 / 周",
+        metrics: [
+          "日/周素材产出量（图片数、视频数，区分投放自助 vs 视频部）",
+          "商品上架 → 首批素材就绪耗时（SLA ≤ 24–48h）",
+          "商品素材覆盖率（已上新品中配套 ≥ N 条素材的占比）"
+        ],
+        leakageTitle: "在售商品 → 可投素材包流失",
+        leakages: [
+          "“裸奔上新”流失：商品已上架超 48h，但无配套素材导致无法起投的品",
+          "成片质检流失：AI 生成初稿 → 画面/商品露出/品牌一致性达标可投的折损",
+          "版本不足流失：仅出单尺寸/单版本，缺少 A/B 对比版本导致测品样本不足"
+        ],
+        action: "对“上架超 48h 仍无素材”的商品自动标红催单；按月统计模板 CTR/CVR 淘汰低效脚本。",
+        input: "在售商品链接 + 商品主图/卖点（Product_ID）",
+        handoff: "已打标素材包（四码齐全，含多尺寸与 A/B 版本）➔ 交付投放测试",
+        humanGate: "无强阻塞门禁（投放/视频抽检成片质量即可，重点保产量与速度）",
+        aiActions: [
+          "图片自助化：AI 将定制商品融入家居/情侣/节日等生活场景，投放一键批量出多尺寸图。",
+          "视频流水线：以商品图垫图垫视频，AI 自动生成前 3 秒钩子脚本 + 配音字幕 + 多套 A/B 版本。",
+          "素材入库自动打四码标签，高 ROI 脚本模板自动沉淀复用。"
+        ],
+        bottlenecks: [
+          { title: "素材供给不足导致测不出结果", desc: "靠投放用豆包/GPT 手搓少量图 + 视频部手工剪辑，产能跟不上上新节奏。" },
+          { title: "上新到出素材时效失控", desc: "缺少明确 SLA，常出现品上了好几天没人做素材的情况。" },
+          { title: "好脚本没有沉淀复用", desc: "爆款视频的高光脚本散落在个人手里，无法批量复制到新款上。" }
+        ]
+      },
+      {
+        id: 5, step: "05", name: "投放测试与数据回收", dept: "投放部 + 现有日更程序", timeline: "T+3 ~ T+5（测 1–2 天定去留）", priority: "normal",
+        idKey: "Ad_ID（全链路收口）",
+        linkDetail: "Ad_ID 广告命名强规范解析前 4 级 ID（Theme/Style/Product/Creative），对接现有日更程序",
+        source: "现有投放日更自动化程序（直接复用升级）", devNeeded: false,
+        devNote: "现有程序已跑通，只需在广告命名/映射表中解析关联前 4 级 ID", freq: "日（实时预警）/ 周（复盘）",
+        metrics: [
+          "核心结果：消耗、订单、CTR / CVR / CPA、ROI / ROAS（按 4 级 ID 多维归因）",
+          "测品覆盖与时效：素材就绪 → 首投耗时（SLA ≤ 24h）、已上新品 7 日测品率",
+          "【闭环值】测试通过率、端到端总周期（热点确认 → 首投天数）"
+        ],
+        leakageTitle: "可投素材 → 放量爆品流失",
+        leakages: [
+          "漏测/排队流失：素材已就绪但超 24h 未建广告起投的商品（测品覆盖率缺口）",
+          "测试淘汰流失：起投商品数 → 1–2 天达标数 → 转放量数（低点击=素材流失；高点击低转化=落地页/定制体验流失）",
+          "归因断链流失：广告命名未按规范带 ID，导致消耗/订单无法回溯上游的“无主数据”"
+        ],
+        action: "监控“素材就绪超 24h 未起投”漏测商品；每周输出《热点/款式/素材 ROI 红黑榜》反哺上游。",
+        input: "已打标素材包（Creative_ID）+ 在售商品（Product_ID）",
+        handoff: "全链路归因战报 + 胜出组合清单 ↺ 自动回流反哺 ① 选主题 / ② 开款 / ④ 素材",
+        humanGate: "人工门禁 ④：投放结合 AI 判读建议，最终拍板放量 / 扩预算 / 关停",
+        aiActions: [
+          "按「商品 × 素材 × 受众 × 文案」批量建测试广告，并强制写入统一 ID 命名规范。",
+          "对接现有日更数据，测 1–2 天后 AI 自动判读「放量 / 优化 / 关停」与异常归因。",
+          "自动生成全链路周报，替代开款会前的手工拉表统计。"
+        ],
+        bottlenecks: [
+          { title: "靠每周“开款会”人工对齐", desc: "上了哪些品、到底测了没测、测的效果怎么样，全靠人工拉表开会口头同步，信息滞后。" },
+          { title: "数据孤岛，无法反哺上游", desc: "日更数据未挂上主题/款式/素材 ID，测完就结束了，上游不知道为什么爆或死。" },
+          { title: "人工建广告慢、漏测率高", desc: "人工摆集合位置、搭广告耗时久，大量上新品排队等测甚至漏测。" }
+        ]
+      }
+    ];
+
+    let pipelineMode = 'step';
+    let activeStageIndex = 0;
+    let dataOpsFilter = 'all';
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-btn').textContent = isDark ? '☀️ 浅色' : '🌙 深色';
+    }
+
+    function switchTab(tab) {
+      ['dataops', 'pipeline', 'foundation'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+    }
+
+    function jumpToStage(idx) {
+      activeStageIndex = idx;
+      switchTab('pipeline');
+      setPipelineMode('step');
+    }
+
+    function setPipelineMode(mode) {
+      pipelineMode = mode;
+      document.getElementById('mode-step').classList.toggle('active', mode === 'step');
+      document.getElementById('mode-all').classList.toggle('active', mode === 'all');
+      document.getElementById('step-nav-controls').classList.toggle('hidden', mode !== 'step');
+      renderStepper();
+      renderPipelineContent();
+    }
+
+    function selectStage(idx) {
+      activeStageIndex = idx;
+      if (pipelineMode === 'all') {
+        const el = document.getElementById('stage-card-' + idx);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        renderStepper();
+        renderPipelineContent();
+      }
+    }
+
+    function prevStage() {
+      activeStageIndex = (activeStageIndex - 1 + STAGES.length) % STAGES.length;
+      renderStepper();
+      renderPipelineContent();
+    }
+
+    function nextStage() {
+      activeStageIndex = (activeStageIndex + 1) % STAGES.length;
+      renderStepper();
+      renderPipelineContent();
+    }
+
+    function renderFunnelStrip() {
+      document.getElementById('funnel-strip').innerHTML = STAGES.map((s, idx) => `
+        <button class="funnel-btn" onclick="jumpToStage(${idx})">
+          <div class="row-between" style="width:100%;">
+            <span class="mono font-bold text-xs" style="color:var(--success);">STEP ${s.step}</span>
+            <span class="mono text-xs text-muted">${s.idKey.split(' ')[0]}</span>
+          </div>
+          <div style="font-size:14px;font-weight:700;">${s.name}</div>
+          <div class="box-warning text-xs" style="width:100%;">
+            <div style="color:var(--warning);font-weight:700;margin-bottom:3px;">▼ ${s.leakageTitle}</div>
+            <div class="text-muted">${s.leakages[0]}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderStepper() {
+      document.getElementById('stepper-cards').innerHTML = STAGES.map((s, idx) => {
+        const active = pipelineMode === 'step' && idx === activeStageIndex;
+        const tag = s.priority === 'p0' ? '<span class="badge badge-warning">高流失</span>' : '';
+        return `
+          <button class="step-btn ${active ? 'active' : ''}" onclick="selectStage(${idx})">
+            <div class="row-between" style="width:100%;">
+              <span class="mono font-bold text-xs" style="color:${active ? 'var(--primary)' : 'var(--muted)'};">STEP ${s.step}</span>
+              ${tag}
+            </div>
+            <div>
+              <div style="font-size:14px;font-weight:700;">${s.name}</div>
+              <div class="text-xs text-muted" style="margin-top:2px;">${s.dept}</div>
+            </div>
+            <div class="row-between text-xs" style="width:100%;padding-top:6px;border-top:1px solid var(--border);">
+              <span class="mono text-muted">${s.timeline}</span>
+              <span class="mono font-bold" style="color:var(--success);">${s.idKey.split(' ')[0]}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderStageCard(s, idx) {
+      const devBadge = s.devNeeded
+        ? '<span class="badge badge-warning">需技术补埋点</span>'
+        : '<span class="badge badge-success">已有数据源可复用</span>';
+      return `
+        <article id="stage-card-${idx}" class="card" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="row-between" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div class="row">
+              <span class="mono font-bold text-xs" style="background:var(--success);color:#fff;padding:4px 10px;border-radius:7px;">STEP ${s.step}</span>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">${s.name}</h2>
+              <span class="text-xs text-muted">负责：${s.dept}</span>
+            </div>
+            <div class="row text-xs">
+              <span class="mono" style="padding:3px 9px;border-radius:6px;background:var(--bg);border:1px solid var(--border);">时效：${s.timeline}</span>
+              <span class="mono font-bold" style="padding:3px 9px;border-radius:6px;background:var(--bg);border:1px solid var(--border);color:var(--success);">抓手：${s.idKey}</span>
+            </div>
+          </div>
+
+          <div class="box-success" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="row-between">
+              <h3 style="margin:0;font-size:14px;font-weight:700;color:var(--success);">① 数据运营统计与把控（串联抓手 · 统计值 · 环节间流失值）</h3>
+              <div class="row text-xs">
+                <span class="text-muted">统计频率：<strong style="color:var(--fg);">${s.freq}</strong></span>
+                ${devBadge}
+              </div>
+            </div>
+            <div class="grid-3 text-xs">
+              <div class="inner-card">
+                <div class="font-bold" style="margin-bottom:6px;">🔗 串联抓手与取数源</div>
+                <div>${s.linkDetail}</div>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);" class="text-muted">
+                  <div>数据源：<strong style="color:var(--fg);">${s.source}</strong></div>
+                  <div style="color:var(--warning);margin-top:3px;">${s.devNote}</div>
+                </div>
+              </div>
+              <div class="inner-card">
+                <div class="font-bold" style="margin-bottom:6px;">📊 本环节统计什么值（含 SLA）</div>
+                <ul class="list">${s.metrics.map(m => '<li>' + m + '</li>').join('')}</ul>
+              </div>
+              <div class="inner-card-warn">
+                <div class="font-bold" style="color:var(--warning);margin-bottom:6px;">📉 环节间会流失什么值（${s.leakageTitle}）</div>
+                <ul class="list">${s.leakages.map(l => '<li>' + l + '</li>').join('')}</ul>
+              </div>
+            </div>
+            <div class="inner-card text-xs">
+              <strong style="color:var(--success);">🚨 异常干预动作：</strong>${s.action}
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="box-primary" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="margin:0;font-size:14px;font-weight:700;color:var(--primary);">② AI 提效动作（提升产能与减少流失）</h3>
+              <div style="display:flex;flex-direction:column;gap:8px;" class="text-xs">
+                ${s.aiActions.map(a => '<div class="inner-card"><span style="color:var(--primary);font-weight:700;margin-right:6px;">▸</span>' + a + '</div>').join('')}
+              </div>
+            </div>
+            <div class="box-error" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="margin:0;font-size:14px;font-weight:700;color:var(--error);">③ 现状卡点（导致流失的根因）</h3>
+              <div style="display:flex;flex-direction:column;gap:8px;" class="text-xs">
+                ${s.bottlenecks.map(b => '<div class="inner-card"><div class="font-bold" style="margin-bottom:3px;">' + b.title + '</div><div class="text-muted">' + b.desc + '</div></div>').join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3 text-xs">
+            <div class="inner-card" style="background:var(--bg);"><strong class="text-muted">上游输入：</strong>${s.input}</div>
+            <div class="box-warning"><strong style="color:var(--warning);">✋ ${s.humanGate}</strong></div>
+            <div class="inner-card" style="background:var(--bg);"><strong style="color:var(--primary);">➔ 下游交接：</strong>${s.handoff}</div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderPipelineContent() {
+      const el = document.getElementById('pipeline-content');
+      el.innerHTML = pipelineMode === 'step'
+        ? renderStageCard(STAGES[activeStageIndex], activeStageIndex)
+        : STAGES.map((s, idx) => renderStageCard(s, idx)).join('');
+    }
+
+    function filterDataOps(filter) {
+      dataOpsFilter = filter;
+      document.querySelectorAll('.do-filter').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-filter') === filter);
+      });
+      renderDataOpsTable();
+    }
+
+    function renderDataOpsTable() {
+      const filtered = STAGES.filter(s => {
+        if (dataOpsFilter === 'dev') return s.devNeeded;
+        if (dataOpsFilter === 'p0') return s.priority === 'p0';
+        return true;
+      });
+      document.getElementById('dataops-tbody').innerHTML = filtered.map(s => {
+        const idx = STAGES.findIndex(x => x.id === s.id);
+        const devTag = s.devNeeded
+          ? '<span class="badge badge-warning" style="margin-top:5px;">需技术补埋点</span>'
+          : '<span class="badge badge-success" style="margin-top:5px;">现有程序可复用</span>';
+        const p0Tag = s.priority === 'p0' ? '<span class="badge badge-warning" style="margin-left:4px;">高流失</span>' : '';
+        return `
+          <tr>
+            <td>
+              <button class="link-btn" onclick="jumpToStage(${idx})">
+                <div class="font-bold link-title">STEP ${s.step} · ${s.name} ↗</div>
+                <div class="text-muted" style="margin-top:3px;">${s.dept}${p0Tag}</div>
+                <div class="mono text-muted" style="margin-top:3px;">${s.timeline} · ${s.freq}</div>
+              </button>
+            </td>
+            <td>
+              <div class="mono font-bold" style="color:var(--success);">${s.idKey}</div>
+              <div style="margin-top:4px;">${s.source}</div>
+              ${devTag}
+              <div class="text-muted" style="margin-top:4px;">${s.devNote}</div>
+            </td>
+            <td><ul class="list">${s.metrics.map(m => '<li>' + m + '</li>').join('')}</ul></td>
+            <td>
+              <div class="font-bold" style="color:var(--warning);margin-bottom:4px;">${s.leakageTitle}</div>
+              <ul class="list">${s.leakages.map(l => '<li>' + l + '</li>').join('')}</ul>
+            </td>
+            <td>${s.action}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    renderFunnelStrip();
+    renderStepper();
+    renderPipelineContent();
+    renderDataOpsTable();
+  </script>
+</body>
+</html>
